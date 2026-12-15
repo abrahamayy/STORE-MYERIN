@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>MYERIN · Admin Toko</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#f8faf5; --surface:#fff; --ink:#354a39; --line:#dceadf; --primary:#8DAE90; --primary-d:#719477; --muted:#6f8073; --danger:#b5534b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"DM Sans",sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+  h1,h2,h3 { font-family:"Nunito",sans-serif; margin:0; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .top h1 { font-size: 1.6rem; font-weight:900; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .btn { border:0; border-radius:10px; padding:9px 14px; font-weight:700; cursor:pointer; background:var(--primary-d); color:#fff; font-family:inherit; font-size:.9rem; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .btn.danger { background:var(--danger); }
+  .btn.sm { padding:6px 10px; font-size:.8rem; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  input, select, textarea { font-family:inherit; font-size:.92rem; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); width:100%; }
+  textarea { min-height: 70px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:.82rem; font-weight:700; }
+  label.inline { flex-direction:row; align-items:center; gap:8px; font-weight:600; }
+  label.inline input { width:auto; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; }
+  .filters { display:grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap:10px; margin-bottom:14px; align-items:end; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .tabs .btn.on { background:var(--primary); }
+  .pill { display:inline-block; font-size:.72rem; padding:3px 8px; border-radius:999px; background:#eef5ee; color:var(--primary-d); font-weight:700; }
+  .pill.off { background:#f3e8e6; color:var(--danger); }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  td, th { padding:6px 4px; text-align:left; border-bottom:1px dashed var(--line); vertical-align:middle; }
+  .err { color:var(--danger); font-weight:700; margin:8px 0; }
+  .ok { color:var(--primary-d); font-weight:700; margin:8px 0; }
+  .login { max-width:360px; margin:60px auto; }
+  .login form { display:flex; flex-direction:column; gap:12px; }
+  @media (max-width: 720px) { .filters, .grid2, .grid3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">Memuat...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://lkupxodujxqxtnqjnelz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_NndI9HZ4ffvdbE-uSl6IrQ_bpjn0ktC";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const APP = document.getElementById("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+const slugify = (t) => (t || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const toast = (msg, ok = true) => { const el = document.getElementById("msg"); if (el) { el.className = ok ? "ok" : "err"; el.textContent = msg; } };
+
+let S = { tabs: [], cats: [], items: [], plans: [], addons: [], settings: {} };
+let view = "produk";
+let F = { q: "", tab: "", cat: "", status: "" };
+let ED = null; // editor produk
+
+// ---------- login ----------
+async function checkSession() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return false;
+  const { data: ok, error } = await sb.rpc("is_admin");
+  return !error && ok === true;
+}
+
+function showLogin(errText = "") {
+  APP.innerHTML = `
+    <div class="card login">
+      <h1 style="margin-bottom:14px;">Masuk admin toko</h1>
+      <form id="loginForm">
+        <label>Email<input type="email" id="em" required autocomplete="username" /></label>
+        <label>Password<input type="password" id="pw" required autocomplete="current-password" /></label>
+        <button class="btn" type="submit">Masuk</button>
+        <div class="err" id="msg">${esc(errText)}</div>
+      </form>
+    </div>`;
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { error } = await sb.auth.signInWithPassword({ email: em.value, password: pw.value });
+    if (error) return showLogin("Email atau password salah.");
+    const { data: ok } = await sb.rpc("is_admin");
+    if (ok !== true) { await sb.auth.signOut(); return showLogin("Akun ini bukan admin."); }
+    start();
+  });
+}
+
+// ---------- data ----------
+async function loadAll() {
+  const res = await Promise.all([
+    sb.from("store_tabs").select("*").order("sort_order"),
+    sb.from("store_categories").select("*").order("sort_order"),
+    sb.from("store_items").select("*").order("sort_order"),
+    sb.from("store_plans").select("*").order("sort_order"),
+    sb.from("store_addons").select("*").order("sort_order"),
+    sb.from("store_settings").select("*").eq("id", 1).maybeSingle()
+  ]);
+  for (const r of res) if (r.error) throw r.error;
+  S = { tabs: res[0].data, cats: res[1].data, items: res[2].data, plans: res[3].data, addons: res[4].data, settings: res[5].data || { whatsapp: "", payment_methods: "" } };
+}
+
+const tabById = (id) => S.tabs.find((t) => t.id === id);
+const catById = (id) => S.cats.find((c) => c.id === id);
+const catsOfTab = (tabId) => S.cats.filter((c) => c.tab_id === tabId);
+const plansOf = (itemId) => S.plans.filter((p) => p.item_id === itemId);
+const addonsOf = (itemId) => S.addons.filter((a) => a.item_id === itemId);
+const pathOf = (item) => { const c = catById(item.category_id); const t = c && tabById(c.tab_id); return `${t ? t.title : "-"} › ${c ? c.title : "-"}`; };
+
+// ---------- shell ----------
+function shell() {
+  APP.innerHTML = `
+    <div class="top">
+      <h1>Admin Toko</h1>
+      <div style="display:flex; gap:8px;">
+        <a class="btn ghost" href="index.html" target="_blank">Lihat halaman order</a>
+        <button class="btn ghost" id="logout">Keluar</button>
+      </div>
+    </div>
+    <div class="tabs">
+      ${[["produk", "Produk"], ["kategori", "Kategori & Tab"], ["massal", "Harga Massal"], ["pengaturan", "Pengaturan"]]
+        .map(([id, label]) => `<button class="btn ghost ${view === id ? "on" : ""}" data-view="${id}">${label}</button>`).join("")}
+    </div>
+    <div id="msg" class="ok"></div>
+    <div id="content"></div>`;
+  document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); showLogin(); };
+  APP.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { view = b.dataset.view; ED = null; render(); });
+  render();
+}
+
+function render() {
+  const c = document.getElementById("content");
+  if (!c) return shell();
+  document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
+  if (view === "produk") return ED ? renderEditor(c) : renderProduk(c);
+  if (view === "kategori") return renderKategori(c);
+  if (view === "massal") return renderMassal(c);
+  if (view === "pengaturan") return renderPengaturan(c);
+}
+
+// ---------- PRODUK ----------
+function renderProduk(c) {
+  const catOpts = F.tab ? catsOfTab(F.tab) : S.cats;
+  c.innerHTML = `
+    <div class="filters">
+      <label>Cari produk<input id="fq" placeholder="ketik nama..." value="${esc(F.q)}" /></label>
+      <label>Tab<select id="ftab"><option value="">Semua tab</option>${S.tabs.map((t) => `<option value="${t.id}" ${F.tab === t.id ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</select></label>
+      <label>Kategori<select id="fcat"><option value="">Semua kategori</option>${catOpts.map((x) => `<option value="${x.id}" ${F.cat === x.id ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</select></label>
+      <label>Status<select id="fstat">
+        <option value="">Semua</option><option value="on" ${F.status === "on" ? "selected" : ""}>Tampil</option><option value="off" ${F.status === "off" ? "selected" : ""}>Tersembunyi</option></select></label>
+      <button class="btn" id="newItem">+ Produk baru</button>
+    </div>
+    <div id="list"></div>`;
+  document.getElementById("fq").oninput = (e) => { F.q = e.target.value; renderList(); };
+  document.getElementById("ftab").onchange = (e) => { F.tab = e.target.value; F.cat = ""; render(); };
+  document.getElementById("fcat").onchange = (e) => { F.cat = e.target.value; renderList(); };
+  document.getElementById("fstat").onchange = (e) => { F.status = e.target.value; renderList(); };
+  document.getElementById("newItem").onclick = () => { ED = newEditor(); render(); };
+  renderList();
+}
+
+function filteredItems() {
+  const q = F.q.trim().toLowerCase();
+  return S.items.filter((it) => {
+    const cat = catById(it.category_id);
+    if (F.cat && it.category_id !== F.cat) return false;
+    if (!F.cat && F.tab && (!cat || cat.tab_id !== F.tab)) return false;
+    if (F.status === "on" && !it.visible) return false;
+    if (F.status === "off" && it.visible) return false;
+    if (q && !`${it.name} ${it.tag}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderList() {
+  const box = document.getElementById("list");
+  if (!box) return;
+  const items = filteredItems();
+  if (!items.length) { box.innerHTML = '<p class="muted">Tidak ada produk yang cocok.</p>'; return; }
+  box.innerHTML = items.map((it) => `
+    <div class="card row">
+      <div>
+        <strong>${esc(it.name)}</strong> ${it.visible ? "" : '<span class="pill off">tersembunyi</span>'}
+        <div class="muted">${esc(pathOf(it))} · ${plansOf(it.id).length} paket · ${addonsOf(it.id).length} add-on</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn ghost sm" data-toggle="${it.id}">${it.visible ? "Sembunyikan" : "Tampilkan"}</button>
+        <button class="btn sm" data-edit="${it.id}">Ubah</button>
+        <button class="btn danger sm" data-del="${it.id}">Hapus</button>
+      </div>
+    </div>`).join("");
+  box.querySelectorAll("[data-toggle]").forEach((b) => b.onclick = async () => {
+    const it = S.items.find((x) => x.id === b.dataset.toggle);
+    const { error } = await sb.from("store_items").update({ visible: !it.visible }).eq("id", it.id);
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); renderList(); toast("Tersimpan.");
+  });
+  box.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => { ED = editorFor(b.dataset.edit); render(); });
+  box.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    const it = S.items.find((x) => x.id === b.dataset.del);
+    if (!confirm(`Hapus "${it.name}" beserta paket dan add-on-nya?`)) return;
+    const { error } = await sb.from("store_items").delete().eq("id", it.id);
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); renderList(); toast("Dihapus.");
+  });
+}
+
+// ---------- editor produk ----------
+function newEditor() {
+  const firstCat = S.cats[0];
+  return { item: null, form: { name: "", tag: "", note: "", art: "heart", category_id: firstCat ? firstCat.id : "", visible: true },
+    plans: [], addons: [], removedPlans: [], removedAddons: [], newPlan: { group_name: "Harga", label: "", price: "" }, newAddon: { name: "", price: "" } };
+}
+
+function editorFor(id) {
+  const it = S.items.find((x) => x.id === id);
+  return { item: it,
+    form: { name: it.name, tag: it.tag, note: it.note, art: it.art, category_id: it.category_id, visible: it.visible },
+    plans: plansOf(id).map((p) => ({ ...p })), addons: addonsOf(id).map((a) => ({ ...a })),
+    removedPlans: [], removedAddons: [], newPlan: { group_name: "Harga", label: "", price: "" }, newAddon: { name: "", price: "" } };
+}
+
+function renderEditor(c) {
+  const f = ED.form;
+  const catOpts = S.tabs.map((t) => `<optgroup label="${esc(t.title)}">${catsOfTab(t.id).map((x) =>
+    `<option value="${x.id}" ${f.category_id === x.id ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</optgroup>`).join("");
+  c.innerHTML = `
+    <div class="card">
+      <div class="row" style="margin-bottom:12px;"><h2>${ED.item ? "Ubah produk" : "Produk baru"}</h2>
+        <button class="btn ghost" id="back">← Kembali</button></div>
+      <div class="grid2">
+        <label>Nama<input id="fn" value="${esc(f.name)}" /></label>
+        <label>Kategori<select id="fc">${catOpts}</select></label>
+        <label>Tag / keterangan singkat<input id="ft" value="${esc(f.tag)}" /></label>
+        <label>Ikon<select id="fa">${["heart", "butterfly", "star", "sparkle"].map((a) => `<option ${f.art === a ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+      </div>
+      <label style="margin-top:12px;">Catatan (tampil ke customer)<textarea id="fnote">${esc(f.note)}</textarea></label>
+      <label class="inline" style="margin-top:10px;"><input type="checkbox" id="fv" ${f.visible ? "checked" : ""}/> Tampilkan di halaman order</label>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Paket & harga</h3>
+      <table><thead><tr><th>Grup</th><th>Label</th><th>Harga</th><th>Tampil</th><th></th></tr></thead><tbody>
+        ${ED.plans.map((p, i) => `<tr>
+          <td><input data-pk="${i}" data-pf="group_name" value="${esc(p.group_name)}"/></td>
+          <td><input data-pk="${i}" data-pf="label" value="${esc(p.label)}"/></td>
+          <td><input type="number" min="0" data-pk="${i}" data-pf="price" value="${p.price}"/></td>
+          <td><input type="checkbox" data-pk="${i}" data-pf="visible" ${p.visible ? "checked" : ""}/></td>
+          <td><button class="btn danger sm" data-rmp="${i}">×</button></td></tr>`).join("") || '<tr><td colspan="5" class="muted">Belum ada paket.</td></tr>'}
+      </tbody></table>
+      <div class="grid3" style="margin-top:12px;">
+        <label>Grup<input id="npg" value="${esc(ED.newPlan.group_name)}"/></label>
+        <label>Label (mis. 1 Bulan)<input id="npl" value="${esc(ED.newPlan.label)}"/></label>
+        <label>Harga (Rp)<input id="npp" type="number" min="0" value="${ED.newPlan.price}"/></label>
+      </div>
+      <div style="margin-top:8px;"><button class="btn ghost sm" id="addPlan">+ Tambah paket</button></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Add-on</h3>
+      <table><thead><tr><th>Nama</th><th>Harga</th><th>Tampil</th><th></th></tr></thead><tbody>
+        ${ED.addons.map((a, i) => `<tr>
+          <td><input data-ak="${i}" data-af="name" value="${esc(a.name)}"/></td>
+          <td><input type="number" min="0" data-ak="${i}" data-af="price" value="${a.price}"/></td>
+          <td><input type="checkbox" data-ak="${i}" data-af="visible" ${a.visible ? "checked" : ""}/></td>
+          <td><button class="btn danger sm" data-rma="${i}">×</button></td></tr>`).join("") || '<tr><td colspan="4" class="muted">Belum ada add-on.</td></tr>'}
+      </tbody></table>
+      <div class="grid2" style="margin-top:12px;">
+        <label>Nama add-on<input id="nan" value="${esc(ED.newAddon.name)}"/></label>
+        <label>Harga (Rp)<input id="nap" type="number" min="0" value="${ED.newAddon.price}"/></label>
+      </div>
+      <div style="margin-top:8px;"><button class="btn ghost sm" id="addAddon">+ Tambah add-on</button></div>
+    </div>
+
+    <div class="row" style="margin-top:6px;">
+      <span id="msg" class="ok"></span>
+      <div style="display:flex; gap:8px;"><button class="btn ghost" id="cancel">Batal</button><button class="btn" id="saveItem">Simpan produk</button></div>
+    </div>`;
+
+  const readForm = () => {
+    ED.form = { name: fn.value.trim(), tag: ft.value.trim(), note: fnote.value.trim(), art: fa.value,
+      category_id: fc.value, visible: fv.checked };
+    ED.newPlan = { group_name: npg.value, label: npl.value, price: npp.value };
+    ED.newAddon = { name: nan.value, price: nap.value };
+  };
+  c.querySelectorAll("[data-pk]").forEach((el) => el.oninput = el.onchange = () => {
+    const p = ED.plans[+el.dataset.pk]; const k = el.dataset.pf;
+    p[k] = el.type === "checkbox" ? el.checked : (k === "price" ? parseInt(el.value || 0, 10) : el.value);
+  });
+  c.querySelectorAll("[data-ak]").forEach((el) => el.oninput = el.onchange = () => {
+    const a = ED.addons[+el.dataset.ak]; const k = el.dataset.af;
+    a[k] = el.type === "checkbox" ? el.checked : (k === "price" ? parseInt(el.value || 0, 10) : el.value);
+  });
+  c.querySelectorAll("[data-rmp]").forEach((b) => b.onclick = () => {
+    readForm();
+    const [p] = ED.plans.splice(+b.dataset.rmp, 1);
+    if (p.id) ED.removedPlans.push(p.id);
+    render();
+  });
+  c.querySelectorAll("[data-rma]").forEach((b) => b.onclick = () => {
+    readForm();
+    const [a] = ED.addons.splice(+b.dataset.rma, 1);
+    if (a.id) ED.removedAddons.push(a.id);
+    render();
+  });
+  document.getElementById("addPlan").onclick = () => {
+    readForm();
+    if (!ED.newPlan.label) return toast("Isi label paket dulu.", false);
+    ED.plans.push({ group_name: ED.newPlan.group_name || "Harga", label: ED.newPlan.label, price: parseInt(ED.newPlan.price || 0, 10), visible: true, sort_order: ED.plans.length });
+    ED.newPlan = { group_name: ED.newPlan.group_name, label: "", price: "" };
+    render();
+  };
+  document.getElementById("addAddon").onclick = () => {
+    readForm();
+    if (!ED.newAddon.name) return toast("Isi nama add-on dulu.", false);
+    ED.addons.push({ name: ED.newAddon.name, price: parseInt(ED.newAddon.price || 0, 10), visible: true, sort_order: ED.addons.length });
+    ED.newAddon = { name: "", price: "" };
+    render();
+  };
+  document.getElementById("back").onclick = document.getElementById("cancel").onclick = () => { ED = null; render(); };
+  document.getElementById("saveItem").onclick = async () => {
+    readForm();
+    if (!ED.form.name) return toast("Nama produk wajib diisi.", false);
+    if (!ED.form.category_id) return toast("Pilih kategori.", false);
+    try { await saveEditor(); ED = null; await loadAll(); render(); toast("Produk tersimpan."); }
+    catch (e) { toast("Gagal menyimpan: " + e.message, false); }
+  };
+}
+
+async function saveEditor() {
+  const f = ED.form;
+  const payload = { name: f.name, tag: f.tag, note: f.note, art: f.art, category_id: f.category_id, visible: f.visible, updated_at: new Date().toISOString() };
+  let itemId = ED.item && ED.item.id;
+  if (itemId) {
+    const { error } = await sb.from("store_items").update(payload).eq("id", itemId);
+    if (error) throw error;
+  } else {
+    const order = S.items.length;
+    const { data, error } = await sb.from("store_items").insert({ ...payload, sort_order: order }).select().single();
+    if (error) throw error;
+    itemId = data.id;
+  }
+  for (const id of ED.removedPlans) { const { error } = await sb.from("store_plans").delete().eq("id", id); if (error) throw error; }
+  for (const id of ED.removedAddons) { const { error } = await sb.from("store_addons").delete().eq("id", id); if (error) throw error; }
+  for (const [i, p] of ED.plans.entries()) {
+    const row = { item_id: itemId, group_name: p.group_name, label: p.label, price: p.price, visible: p.visible !== false, sort_order: i };
+    const res = p.id ? await sb.from("store_plans").update(row).eq("id", p.id) : await sb.from("store_plans").insert(row);
+    if (res.error) throw res.error;
+  }
+  for (const [i, a] of ED.addons.entries()) {
+    const row = { item_id: itemId, name: a.name, price: a.price, visible: a.visible !== false, sort_order: i };
+    const res = a.id ? await sb.from("store_addons").update(row).eq("id", a.id) : await sb.from("store_addons").insert(row);
+    if (res.error) throw res.error;
+  }
+}
+
+// ---------- KATEGORI & TAB ----------
+function renderKategori(c) {
+  c.innerHTML = `
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Tab utama</h3>
+      ${S.tabs.map((t) => `<div class="row" style="margin-bottom:8px;">
+        <input style="max-width:280px;" id="tt_${t.id}" value="${esc(t.title)}"/>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <label class="inline"><input type="checkbox" id="tv_${t.id}" ${t.visible ? "checked" : ""}/> tampil</label>
+          <button class="btn sm" data-savetab="${t.id}">Simpan</button>
+        </div></div>`).join("")}
+      <div class="grid2" style="margin-top:12px;">
+        <label>Tab baru<input id="ntab" placeholder="mis. Voucher"/></label>
+        <div style="align-self:end;"><button class="btn ghost" id="addTab">+ Tambah tab</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Kategori</h3>
+      ${S.tabs.map((t) => `<div style="margin-bottom:14px;"><div class="muted" style="font-weight:700; margin-bottom:6px;">${esc(t.title)}</div>
+        ${catsOfTab(t.id).map((x) => `<div class="row" style="margin-bottom:8px;">
+          <input style="max-width:240px;" id="ct_${x.id}" value="${esc(x.title)}"/>
+          <select style="max-width:180px;" id="cm_${x.id}">${S.tabs.map((tt) => `<option value="${tt.id}" ${tt.id === x.tab_id ? "selected" : ""}>${esc(tt.title)}</option>`).join("")}</select>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <label class="inline"><input type="checkbox" id="cv_${x.id}" ${x.visible ? "checked" : ""}/> tampil</label>
+            <button class="btn sm" data-savecat="${x.id}">Simpan</button>
+          </div></div>`).join("") || '<p class="muted">Belum ada kategori.</p>'}
+      </div>`).join("")}
+      <div class="grid3" style="margin-top:12px;">
+        <label>Kategori baru<input id="ncat" placeholder="mis. Voucher"/></label>
+        <label>Masuk ke tab<select id="ncatTab">${S.tabs.map((t) => `<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></label>
+        <div style="align-self:end;"><button class="btn ghost" id="addCat">+ Tambah kategori</button></div>
+      </div>
+    </div>
+    <p id="msg" class="ok"></p>`;
+
+  c.querySelectorAll("[data-savetab]").forEach((b) => b.onclick = async () => {
+    const id = b.dataset.savetab;
+    const { error } = await sb.from("store_tabs").update({ title: document.getElementById("tt_" + id).value.trim(), visible: document.getElementById("tv_" + id).checked }).eq("id", id);
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); render(); toast("Tab tersimpan.");
+  });
+  c.querySelectorAll("[data-savecat]").forEach((b) => b.onclick = async () => {
+    const id = b.dataset.savecat;
+    const { error } = await sb.from("store_categories").update({ title: document.getElementById("ct_" + id).value.trim(), tab_id: document.getElementById("cm_" + id).value, visible: document.getElementById("cv_" + id).checked }).eq("id", id);
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); render(); toast("Kategori tersimpan.");
+  });
+  document.getElementById("addTab").onclick = async () => {
+    const title = document.getElementById("ntab").value.trim();
+    if (!title) return toast("Isi nama tab.", false);
+    const { error } = await sb.from("store_tabs").insert({ title, slug: slugify(title) + "-" + Date.now().toString(36), sort_order: S.tabs.length });
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); render(); toast("Tab ditambahkan.");
+  };
+  document.getElementById("addCat").onclick = async () => {
+    const title = document.getElementById("ncat").value.trim();
+    const tab_id = document.getElementById("ncatTab").value;
+    if (!title) return toast("Isi nama kategori.", false);
+    const { error } = await sb.from("store_categories").insert({ title, tab_id, slug: slugify(title) + "-" + Date.now().toString(36), sort_order: S.cats.length });
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); render(); toast("Kategori ditambahkan.");
+  };
+}
+
+// ---------- HARGA MASSAL ----------
+function renderMassal(c) {
+  c.innerHTML = `
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Ubah harga massal</h3>
+      <div class="grid3">
+        <label>Tab<select id="mt"><option value="">Semua tab</option>${S.tabs.map((t) => `<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></label>
+        <label>Kategori<select id="mc"><option value="">Semua kategori (dalam tab)</option></select></label>
+        <label>Cara<select id="mm"><option value="pct">Naik/turun persen (%)</option><option value="nom">Tambah/kurang nominal (Rp)</option></select></label>
+      </div>
+      <div class="grid2" style="margin-top:12px;">
+        <label>Nilai (boleh minus)<input id="mv" type="number" placeholder="mis. 10 atau -5000"/></label>
+        <label>Bulatkan ke kelipatan<select id="mr"><option value="1">Tidak dibulatkan</option><option value="100">100</option><option value="500">500</option><option value="1000" selected>1.000</option></select></label>
+      </div>
+      <div id="mprev" class="muted" style="margin-top:12px;"></div>
+      <div style="margin-top:12px; display:flex; gap:8px;"><button class="btn" id="mapply" disabled>Terapkan</button></div>
+      <p id="msg" class="ok"></p>
+    </div>`;
+
+  const mt = document.getElementById("mt"), mc = document.getElementById("mc");
+  mt.onchange = () => {
+    mc.innerHTML = `<option value="">Semua kategori (dalam tab)</option>` + (mt.value ? catsOfTab(mt.value).map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join("") : "");
+    preview();
+  };
+  ["mc", "mm", "mv", "mr"].forEach((id) => document.getElementById(id).addEventListener("input", preview));
+  document.getElementById("mapply").onclick = applyMassal;
+}
+
+function scopePlans() {
+  const tab = document.getElementById("mt").value, cat = document.getElementById("mc").value;
+  return S.plans.filter((p) => {
+    const it = S.items.find((x) => x.id === p.item_id); if (!it) return false;
+    const ct = catById(it.category_id); if (!ct) return false;
+    if (cat && ct.id !== cat) return false;
+    if (!cat && tab && ct.tab_id !== tab) return false;
+    return true;
+  });
+}
+
+function computeMassal() {
+  const mode = document.getElementById("mm").value;
+  const v = parseFloat(document.getElementById("mv").value);
+  const r = parseInt(document.getElementById("mr").value, 10) || 1;
+  if (isNaN(v)) return null;
+  return scopePlans().map((p) => {
+    let np = mode === "pct" ? p.price * (1 + v / 100) : p.price + v;
+    np = Math.max(0, Math.round(np / r) * r);
+    return { id: p.id, label: p.label, old: p.price, next: np };
+  });
+}
+
+function preview() {
+  const box = document.getElementById("mprev");
+  const btn = document.getElementById("mapply");
+  const res = computeMassal();
+  if (!res) { box.textContent = "Isi nilai dulu."; btn.disabled = true; return; }
+  if (!res.length) { box.textContent = "Tidak ada paket di pilihan ini."; btn.disabled = true; return; }
+  box.innerHTML = `${res.length} paket akan berubah. Contoh: ` + res.slice(0, 3).map((x) => `${esc(x.label)} ${rupiah(x.old)} → ${rupiah(x.next)}`).join("; ");
+  btn.disabled = false;
+}
+
+async function applyMassal() {
+  const res = computeMassal();
+  if (!res || !res.length) return;
+  if (!confirm(`Ubah harga ${res.length} paket sekarang?`)) return;
+  const results = await Promise.all(res.map((x) => sb.from("store_plans").update({ price: x.next }).eq("id", x.id)));
+  const bad = results.find((r) => r.error);
+  if (bad) return toast("Sebagian gagal: " + bad.error.message, false);
+  await loadAll(); renderMassal(document.getElementById("content")); toast(`${res.length} harga berhasil diubah.`);
+}
+
+// ---------- PENGATURAN ----------
+function renderPengaturan(c) {
+  const s = S.settings || {};
+  c.innerHTML = `
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Pengaturan toko</h3>
+      <div class="grid2">
+        <label>Nomor WhatsApp (format 62..., tanpa +)<input id="sw" value="${esc(s.whatsapp)}"/></label>
+        <label>Metode pembayaran (teks tampil)<input id="sp" value="${esc(s.payment_methods)}"/></label>
+      </div>
+      <div style="margin-top:12px;"><button class="btn" id="ssave">Simpan pengaturan</button></div>
+      <p id="msg" class="ok"></p>
+    </div>`;
+  document.getElementById("ssave").onclick = async () => {
+    const whatsapp = document.getElementById("sw").value.replace(/\D/g, "");
+    const payment_methods = document.getElementById("sp").value.trim();
+    const { error } = await sb.from("store_settings").update({ whatsapp, payment_methods, updated_at: new Date().toISOString() }).eq("id", 1);
+    if (error) return toast("Gagal: " + error.message, false);
+    await loadAll(); render(); toast("Pengaturan tersimpan.");
+  };
+}
+
+// ---------- start ----------
+async function start() {
+  try { await loadAll(); } catch (e) { APP.innerHTML = `<p class="err">Gagal memuat data: ${esc(e.message)}</p>`; return; }
+  shell();
+}
+
+(async () => {
+  if (await checkSession()) start(); else showLogin();
+})();
+</script>
+</body>
+</html>

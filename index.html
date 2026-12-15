@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="description" content="MYERIN - Order" />
+<meta name="claude:search" content="Halaman order produk akun premium bergaya MYERIN. Pilih beberapa produk, durasi, dan add-on sekaligus, lalu pesan lewat WhatsApp." />
+<title>MYERIN · Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Nunito:wght@600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --c-bg: 248 250 245; --c-primary: 169 201 170; --c-secondary: 220 235 221;
+    --c-accent: 113 148 119; --c-ink: 53 74 57; --c-surface: 255 255 255;
+    --btn-a: #8DAE90; --btn-b: #719477; --btn-text: #FFFFFF;
+    --glow-1: rgba(220,235,221,.95); --glow-2: rgba(169,201,170,.38);
+    --glow-3: rgba(220,235,221,.9); --glow-4: rgba(183,211,185,.45);
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --c-bg: 21 32 26; --c-primary: 110 150 116; --c-secondary: 42 62 49;
+    --c-accent: 169 201 170; --c-ink: 227 237 224; --c-surface: 30 44 35;
+    --btn-a: #4F7455; --btn-b: #3D5E45; --btn-text: #F1F7EF;
+    --glow-1: rgba(42,62,49,.9); --glow-2: rgba(110,150,116,.25);
+    --glow-3: rgba(42,62,49,.8); --glow-4: rgba(61,94,69,.35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 6rem; }
+  body {
+    margin: 0; min-height: 100vh; position: relative; overflow-x: clip;
+    background: rgb(var(--c-bg)); color: rgb(var(--c-ink));
+    font-family: "DM Sans", sans-serif; transition: background-color .4s ease, color .4s ease;
+  }
+  :focus-visible { outline: 3px solid rgb(var(--c-accent)); outline-offset: 3px; border-radius: 12px; }
+
+  .page-bg { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(circle at 6% 4%, var(--glow-1) 0, transparent 36%),
+      radial-gradient(circle at 94% 24%, var(--glow-2) 0, transparent 34%),
+      radial-gradient(circle at 30% 70%, var(--glow-3) 0, transparent 38%),
+      radial-gradient(circle at 88% 96%, var(--glow-4) 0, transparent 36%),
+      rgb(var(--c-bg)); }
+  .page-dots { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .6;
+    background-image: radial-gradient(rgba(113,148,119,.2) 1px, transparent 1.6px); background-size: 24px 24px; }
+  .decor { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .decor > div { position: absolute; }
+  @media (max-width: 640px) { .decor > div:nth-child(n+7) { display: none; } }
+
+  .float { animation: float 7s ease-in-out infinite; }
+  .sway { animation: sway 5s ease-in-out infinite; }
+  .twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+  .enter { animation: enter .65s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes float { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-14px) rotate(4deg); } }
+  @keyframes sway { 0%,100% { transform: translateX(0) rotate(-5deg); } 50% { transform: translateX(12px) rotate(7deg); } }
+  @keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
+  @keyframes enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes shine { to { transform: translateX(120%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .float, .sway, .twinkle, .enter { animation: none !important; }
+    * { transition: none !important; }
+  }
+
+  .wrap { position: relative; max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+  .card { position: relative; background: rgb(var(--c-surface)); border: 2px dotted rgb(var(--c-primary));
+    border-radius: 1.75rem; box-shadow: 0 18px 40px -26px rgba(0,0,0,.45); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+  .card:hover { transform: translateY(-6px) rotate(-.4deg); }
+  .card.tape::before { content: ""; position: absolute; top: -13px; left: 50%; width: 84px; height: 24px;
+    transform: translateX(-50%) rotate(-3deg); border-radius: 4px;
+    background: repeating-linear-gradient(135deg, rgba(220,235,221,.95) 0 6px, rgba(183,211,185,.95) 6px 12px);
+    box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .art { width: 64px; height: 64px; flex: none; border-radius: 1.2rem; position: relative; overflow: hidden;
+    display: grid; place-items: center; background: linear-gradient(135deg, #DCEBDD 0%, #A9C9AA 55%, #8DAE90 100%); }
+  .art::before { content: ""; position: absolute; inset: 0; opacity: .7;
+    background-image: radial-gradient(rgba(255,255,255,.6) 1.5px, transparent 2px); background-size: 14px 14px; }
+
+  .eyebrow { display: inline-flex; align-items: center; gap: .5rem; font-family: "Press Start 2P", monospace; font-size: 9px;
+    color: rgb(var(--c-accent)); background: rgb(var(--c-secondary) / .85); border: 2px dotted rgb(var(--c-primary));
+    border-radius: 9999px; padding: .55rem 1rem; letter-spacing: .04em; }
+  .gradient-text { background: linear-gradient(90deg, #719477, #A9C9AA, #DCEBDD, #A9C9AA, #719477);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .font-heading { font-family: "Nunito", sans-serif; }
+
+  .btn-primary { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    border-radius: 9999px; background: linear-gradient(135deg, var(--btn-a), var(--btn-b)); color: var(--btn-text);
+    font-family: "Nunito", sans-serif; font-weight: 800; padding: .9rem 1.7rem; border: 0; width: 100%;
+    box-shadow: 0 14px 26px -14px rgba(113,148,119,1); transition: transform .25s ease, box-shadow .25s ease; cursor: pointer; font-size: 1rem; }
+  .btn-primary::after { content: ""; position: absolute; top: 0; left: -40%; width: 30%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); transform: skewX(-20deg); }
+  .btn-primary:hover::after { animation: shine .8s ease; }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-3px); }
+  .btn-primary:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2;
+    font-family: "Nunito", sans-serif; font-weight: 800; font-size: .9rem; padding: .6rem 1.1rem; border-radius: 9999px;
+    background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); border: 2px dotted rgb(var(--c-primary)); cursor: pointer;
+    transition: background .25s, transform .25s, color .25s; }
+  .chip small { font-family: "DM Sans", sans-serif; font-weight: 500; font-size: .72rem; opacity: .75; margin-top: 2px; }
+  .chip:hover { background: rgb(var(--c-secondary)); transform: translateY(-2px); }
+  .chip[aria-pressed="true"] { background: linear-gradient(135deg, var(--btn-a), var(--btn-b)); color: var(--btn-text); border-style: solid; border-color: transparent; }
+  .chip[aria-pressed="true"] small { opacity: .9; }
+  .group-label { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; opacity: .6; margin: 0 0 8px; }
+
+  .summary { position: sticky; bottom: 16px; margin-top: 36px; padding: 18px 20px; border-radius: 1.75rem;
+    background: rgb(var(--c-surface) / .95); backdrop-filter: blur(8px); border: 2px dotted rgb(var(--c-primary));
+    box-shadow: 0 16px 36px -18px rgba(0,0,0,.4); }
+  .sum-title { font-family: "Nunito", sans-serif; font-weight: 900; margin: 0 0 8px; }
+  .cart-list { list-style: none; padding: 0; margin: 0 0 10px; max-height: 150px; overflow-y: auto; }
+  .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0;
+    border-bottom: 1px dotted rgb(var(--c-primary)); font-size: .88rem; }
+  .cart-empty { font-size: .88rem; opacity: .6; padding: 6px 0; }
+  .rm { background: none; border: 0; cursor: pointer; color: rgb(var(--c-accent)); font-weight: 900; font-size: 1.1rem; padding: 0 6px; }
+  .sum-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0 12px; }
+  #total { font-family: "Nunito", sans-serif; font-weight: 900; font-size: 1.5rem; color: rgb(var(--c-accent)); }
+  .note { font-size: .75rem; opacity: .6; text-align: center; margin-top: 10px; }
+
+  .footer { text-align: center; margin-top: 40px; font-size: .9rem; opacity: .75; }
+  .theme-btn { position: fixed; top: 16px; right: 16px; z-index: 50; width: 40px; height: 40px; border-radius: 9999px;
+    background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); border: 2px dotted rgb(var(--c-primary)); cursor: pointer; font-size: 1rem; }
+  .theme-btn:hover { transform: rotate(-12deg) scale(1.05); }
+
+  .cat-head { display: flex; align-items: center; gap: 14px; margin: 12px 0 26px; }
+  .cat-head h2 { font-family: "Nunito", sans-serif; font-weight: 900; font-size: 1.9rem; margin: 0; white-space: nowrap; }
+  .cat-head::after { content: ""; flex: 1; height: 8px; border-radius: 4px;
+    background: repeating-linear-gradient(90deg, rgb(var(--c-primary)) 0 10px, transparent 10px 16px); }
+  .tab { padding: .45rem .95rem !important; font-size: .82rem !important; }
+  .top-tab { padding: .8rem 1.8rem !important; font-size: 1rem !important; }
+  .nav-chip { text-decoration: none; }
+  .card-title { font-family: "Nunito", sans-serif; font-size: 1.5rem; font-weight: 900; margin: 0; line-height: 1.1; }
+  .card-tag { margin: 4px 0 0; font-size: .85rem; opacity: .65; }
+  .price-tag { display: inline-block; margin-top: 16px; font-size: .8rem; opacity: .7; }
+  .cart-item span:first-child { font-weight: 500; }
+  .summary { padding: 22px 22px 20px; }
+  #total { font-size: 1.7rem; }
+
+  .cart-item { flex-wrap: wrap; }
+  .cart-label { flex: 1 1 140px; min-width: 0; }
+  .cart-right { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+  .cart-price { white-space: nowrap; font-weight: 700; min-width: 72px; text-align: right; }
+  .qty { display: inline-flex; align-items: center; gap: 4px; border: 2px dotted rgb(var(--c-primary)); border-radius: 9999px; padding: 2px; }
+  .qty-btn { width: 28px; height: 28px; border-radius: 9999px; border: 0; cursor: pointer; font-weight: 900;
+    background: rgb(var(--c-secondary)); color: rgb(var(--c-ink)); font-size: 1rem; line-height: 1; }
+  .qty-btn:hover { background: rgb(var(--c-primary)); }
+  .qty-num { min-width: 22px; text-align: center; font-weight: 800; font-size: .9rem; }
+</style></head>
+<body>
+<div class="page-bg" aria-hidden="true"></div>
+<div class="page-dots" aria-hidden="true"></div>
+<div class="decor" aria-hidden="true" id="decor"></div>
+<button type="button" class="theme-btn" id="themeBtn" aria-label="Ganti mode" title="Ganti mode">☾</button>
+
+<main class="wrap">
+  <header class="enter" style="text-align:center; margin-bottom: 36px;">
+    <div style="display:flex; justify-content:center; gap:14px; margin-bottom:18px;" id="hearts"></div>
+    <span class="eyebrow">~ order ~</span>
+    <h1 class="gradient-text" style="font-family:'Nunito',sans-serif; font-weight:900; font-size: clamp(2.6rem, 8vw, 3.8rem); margin: 18px 0 10px; line-height:1.05;">Pilih yang kamu suka</h1>
+    <p style="opacity:.75; margin:0 auto; max-width: 460px;">Bisa pilih lebih dari satu produk, durasi, dan add-on sekaligus. Ketuk lagi untuk membatalkan.</p>
+  </header>
+
+  <nav id="topNav" class="chips top-nav" style="justify-content:center; margin: -8px 0 22px;"></nav>
+  <nav id="subNav" class="chips sub-nav" style="justify-content:center; margin: 0 0 40px; display:none;"></nav>
+
+  <div id="products" style="display:grid; gap: 56px;"><p style="text-align:center; opacity:.7;">Memuat produk...</p></div>
+
+  <section class="summary" aria-live="polite">
+    <p class="sum-title">Pesanan kamu</p>
+    <ul class="cart-list" id="cartList"></ul>
+    <div class="sum-row">
+      <span style="opacity:.7; font-size:.9rem;" id="itemCount">0 item</span>
+      <strong id="total">Rp 0</strong>
+    </div>
+    <button id="orderBtn" class="btn-primary" disabled>Pesan via WhatsApp ♡</button>
+    <div class="note" id="payNote">pembayaran dan konfirmasi dilakukan setelah pesan dikirim</div>
+  </section>
+
+  <p class="footer" id="noteLine"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  // Koneksi ke Supabase (sama dengan website MYERIN). Anon key aman dipakai di browser.
+  const SUPABASE_URL = "https://lkupxodujxqxtnqjnelz.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_NndI9HZ4ffvdbE-uSl6IrQ_bpjn0ktC";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const NOTES = [
+    "You don't have to bloom all at once. Take your time.",
+    "Some days are meant for doing less and feeling more.",
+    "A little progress is still progress.",
+    "Be gentle with yourself. You're still becoming."
+  ];
+
+  // ---------- helper ----------
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const rupiah = (n) => "Rp " + Number(n).toLocaleString("id-ID");
+  const PIX = {
+    heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
+    butterfly: ['##...##', '#######', '##.#.##', '#.###.#', '#.....#'],
+    star: ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '##...##'],
+    sparkle: ['..#..', '..#..', '#####', '..#..', '..#..']
+  };
+  const pixSvg = (art, size, color, cls = "") => {
+    const rows = PIX[art] || PIX.heart, cols = rows[0].length;
+    let r = "";
+    rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
+    return `<svg class="${cls}" viewBox="0 0 ${cols} ${rows.length}" width="${size}" height="${size * rows.length / cols}" fill="${color}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  };
+  const DECOR = [
+    ["heart", 3, 12, 34, "#A9C9AA", "float"], ["butterfly", 91, 10, 46, "#719477", "sway"],
+    ["sparkle", 8, 44, 22, "#8DAE90", "twinkle"], ["star", 93, 46, 26, "#A9C9AA", "float"],
+    ["heart", 48, 93, 30, "#DCEBDD", "float"], ["heart", 76, 36, 22, "#C9E0CB", "float"],
+    ["sparkle", 84, 24, 20, "#8DAE90", "twinkle"], ["heart", 18, 82, 24, "#A9C9AA", "float"]
+  ];
+  $("#decor").innerHTML = DECOR.map(([a, l, t, s, c, cls]) =>
+    `<div class="${cls}" style="left:${l}%; top:${t}%;">${pixSvg(a, s, c)}</div>`).join("");
+  $("#hearts").innerHTML = pixSvg("heart", 18, "#A9C9AA", "float") + pixSvg("heart", 30, "#719477", "sway") + pixSvg("sparkle", 18, "#A9C9AA", "twinkle");
+
+  const themeBtn = $("#themeBtn");
+  const applyTheme = (t) => { document.documentElement.dataset.theme = t; themeBtn.textContent = t === "dark" ? "☀" : "☾"; try { localStorage.setItem("myerin-theme", t); } catch (e) {} };
+  applyTheme((() => { try { return localStorage.getItem("myerin-theme") === "dark" ? "dark" : "light"; } catch (e) { return "light"; } })());
+  themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+  // ---------- data dari Supabase ----------
+  let DATA = { tabs: [], cats: [], items: [], plans: [], addons: [], settings: { whatsapp: "", payment_methods: "" } };
+
+  async function loadData() {
+    const res = await Promise.all([
+      sb.from("store_tabs").select("*").eq("visible", true).order("sort_order"),
+      sb.from("store_categories").select("*").eq("visible", true).order("sort_order"),
+      sb.from("store_items").select("*").eq("visible", true).order("sort_order"),
+      sb.from("store_plans").select("*").eq("visible", true).order("sort_order"),
+      sb.from("store_addons").select("*").eq("visible", true).order("sort_order"),
+      sb.from("store_settings").select("*").eq("id", 1).maybeSingle()
+    ]);
+    for (const r of res) if (r.error) throw r.error;
+    DATA = {
+      tabs: res[0].data, cats: res[1].data, items: res[2].data,
+      plans: res[3].data, addons: res[4].data,
+      settings: res[5].data || { whatsapp: "", payment_methods: "" }
+    };
+  }
+
+  const REG = {}; // id -> { label, price } untuk keranjang
+  const catsOf = (tab) => DATA.cats.filter((c) => c.tab_id === tab.id);
+  const itemsOf = (cat) => DATA.items.filter((i) => i.category_id === cat.id);
+  const plansOf = (item) => DATA.plans.filter((p) => p.item_id === item.id);
+  const addonsOf = (item) => DATA.addons.filter((a) => a.item_id === item.id);
+  const groupsOf = (item) => {
+    const m = new Map();
+    plansOf(item).forEach((p) => { if (!m.has(p.group_name)) m.set(p.group_name, []); m.get(p.group_name).push(p); });
+    return [...m.entries()];
+  };
+
+  // ---------- render produk ----------
+  function cardHTML(item, idx) {
+    const groups = groupsOf(item);
+    const addons = addonsOf(item);
+    return `
+      <section class="card enter${idx % 2 ? " tape" : ""}" style="padding:24px" data-item="${item.id}">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:18px;">
+          <div class="art">${pixSvg(item.art || "heart", 34, "#719477", "float")}</div>
+          <div><h3 class="card-title">${esc(item.name)}</h3><p class="card-tag">${esc(item.tag)}</p></div>
+        </div>
+        ${groups.length > 1 ? `<div class="chips group-tabs">${groups.map(([g], gi) =>
+          `<button type="button" class="chip tab" data-group="${gi}" aria-pressed="${gi === 0}">${esc(g)}</button>`).join("")}</div>` : ""}
+        <div class="chips plans" style="margin-top:14px;"></div>
+        ${addons.length ? `<p class="group-label" style="margin-top:18px;">Add-on</p><div class="chips">${addons.map((a) => {
+          REG["addon:" + a.id] = { label: `${item.name} · Add-on ${a.name}`, price: a.price };
+          return `<button type="button" class="chip" data-id="addon:${a.id}" aria-pressed="false">+ ${esc(a.name)}<small>${rupiah(a.price)}</small></button>`;
+        }).join("")}</div>` : ""}
+        ${item.note ? `<p style="margin:14px 0 0; font-size:.8rem; opacity:.6;">${esc(item.note)}</p>` : ""}
+      </section>`;
+  }
+
+  function wireCard(card, item) {
+    const groups = groupsOf(item);
+    const plansEl = card.querySelector(".plans");
+    const draw = (gi) => {
+      const [gname, list] = groups[gi] || ["", []];
+      card.querySelectorAll("[data-group]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.group) === gi)));
+      plansEl.innerHTML = list.map((p) => {
+        REG["plan:" + p.id] = { label: `${item.name} · ${gname} · ${p.label}`, price: p.price };
+        return `<button type="button" class="chip" data-id="plan:${p.id}" aria-pressed="false">${esc(p.label)}<small>${rupiah(p.price)}</small></button>`;
+      }).join("");
+      renderCart();
+    };
+    card.querySelectorAll("[data-group]").forEach((b) => b.addEventListener("click", () => draw(Number(b.dataset.group))));
+    draw(0);
+  }
+
+  function renderProducts() {
+    const box = $("#products");
+    if (!DATA.tabs.length) { box.innerHTML = '<p style="text-align:center; opacity:.7;">Belum ada produk.</p>'; return; }
+    box.innerHTML = DATA.tabs.map((tab) => `
+      <div class="tab-panel" data-panel="${tab.id}" style="display:none; gap:56px; flex-direction:column;">
+        ${catsOf(tab).map((cat) => {
+          const items = itemsOf(cat);
+          return `<section class="cat-section" data-cat="${cat.id}" style="scroll-margin-top:6rem;">
+            <div class="cat-head">${pixSvg("sparkle", 30, "#719477", "float")}<h2>${esc(cat.title)}</h2></div>
+            <div style="display:grid; gap:34px;" class="cat-grid">${items.map((it, i) => cardHTML(it, i)).join("")}</div>
+            ${items.length === 0 ? '<p style="opacity:.6;">Belum ada item.</p>' : ""}
+          </section>`;
+        }).join("")}
+      </div>`).join("");
+    box.querySelectorAll(".card[data-item]").forEach((card) => {
+      const item = DATA.items.find((i) => i.id === card.dataset.item);
+      if (item) wireCard(card, item);
+    });
+  }
+
+  // ---------- navigasi: tab utama, lalu kategori ----------
+  function renderTopNav() {
+    $("#topNav").innerHTML = DATA.tabs.map((t) =>
+      `<button type="button" class="chip top-tab" data-top="${t.id}" aria-pressed="false">${esc(t.title)}</button>`).join("");
+  }
+
+  function showTab(tabId, sub = "all") {
+    const tab = DATA.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      p.style.display = p.dataset.panel === tabId ? "flex" : "none";
+    });
+    document.querySelectorAll("#topNav [data-top]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.top === tabId)));
+
+    const cats = catsOf(tab);
+    const subNav = $("#subNav");
+    if (cats.length > 1) {
+      subNav.innerHTML = `<button type="button" class="chip tab" data-sub="all" aria-pressed="${sub === "all"}">Semua</button>` +
+        cats.map((c) => `<button type="button" class="chip tab" data-sub="${c.id}" aria-pressed="${sub === c.id}">${esc(c.title)}</button>`).join("");
+      subNav.style.display = "";
+    } else {
+      subNav.innerHTML = "";
+      subNav.style.display = "none";
+    }
+    document.querySelectorAll(`.tab-panel[data-panel="${tabId}"] .cat-section`).forEach((s) => {
+      s.style.display = (sub === "all" || sub === s.dataset.cat) ? "" : "none";
+    });
+    $("#products").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---------- keranjang ----------
+  const cart = new Map(); // id -> { id, label, price, qty }
+  const cartList = $("#cartList");
+  const orderBtn = $("#orderBtn");
+
+  function toggleItem(id) {
+    const r = REG[id];
+    if (!r) return;
+    if (cart.has(id)) cart.delete(id);
+    else cart.set(id, { id, label: r.label, price: r.price, qty: 1 });
+    renderCart();
+  }
+
+  function changeQty(id, delta) {
+    const it = cart.get(id);
+    if (!it) return;
+    it.qty += delta;
+    if (it.qty <= 0) cart.delete(id);
+    renderCart();
+  }
+
+  function renderCart() {
+    const items = [...cart.values()];
+    const total = items.reduce((s, it) => s + it.price * it.qty, 0);
+    const units = items.reduce((s, it) => s + it.qty, 0);
+    cartList.innerHTML = items.length
+      ? items.map((it) => `
+        <li class="cart-item">
+          <span class="cart-label">${esc(it.label)}</span>
+          <span class="cart-right">
+            <span class="qty">
+              <button type="button" class="qty-btn" data-dec="${it.id}" aria-label="Kurangi">−</button>
+              <span class="qty-num">${it.qty}</span>
+              <button type="button" class="qty-btn" data-inc="${it.id}" aria-label="Tambah">+</button>
+            </span>
+            <span class="cart-price">${rupiah(it.price * it.qty)}</span>
+            <button type="button" class="rm" data-remove="${it.id}" aria-label="Hapus">×</button>
+          </span>
+        </li>`).join("")
+      : '<li class="cart-empty">belum ada pilihan</li>';
+    $("#total").textContent = rupiah(total);
+    $("#itemCount").textContent = units + " item";
+    orderBtn.disabled = items.length === 0;
+    document.querySelectorAll(".chip[data-id]").forEach((el) =>
+      el.setAttribute("aria-pressed", String(cart.has(el.dataset.id))));
+  }
+
+  cartList.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.dataset.inc) changeQty(t.dataset.inc, 1);
+    else if (t.dataset.dec) changeQty(t.dataset.dec, -1);
+    else if (t.dataset.remove) { cart.delete(t.dataset.remove); renderCart(); }
+  });
+
+  orderBtn.addEventListener("click", () => {
+    const items = [...cart.values()];
+    if (!items.length) return;
+    const wa = (DATA.settings.whatsapp || "").replace(/\D/g, "");
+    if (!wa) { alert("Nomor WhatsApp toko belum diatur."); return; }
+    const total = items.reduce((s, it) => s + it.price * it.qty, 0);
+    const lines = items.map((it) => `- ${it.label} x${it.qty}: ${rupiah(it.price * it.qty)}`).join("\n");
+    const msg = `Halo, aku mau order:\n${lines}\n\nTotal: ${rupiah(total)}`;
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank");
+  });
+
+  // pilihan paket/add-on: satu listener untuk semua tombol dengan data-id
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-id]");
+    if (b && b.closest("#products") && REG[b.dataset.id]) toggleItem(b.dataset.id);
+  });
+
+  // ---------- tombol tab ----------
+  $("#topNav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-top]");
+    if (b) showTab(b.dataset.top);
+  });
+  $("#subNav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sub]");
+    if (!b) return;
+    const activeTab = document.querySelector("#topNav [aria-pressed='true']")?.dataset.top;
+    if (activeTab) showTab(activeTab, b.dataset.sub);
+  });
+
+  // ---------- mulai ----------
+  async function init() {
+    try {
+      await loadData();
+    } catch (err) {
+      $("#products").innerHTML = '<p style="text-align:center; opacity:.8;">Maaf, daftar produk belum bisa dimuat. Coba lagi nanti.</p>';
+      console.error(err);
+      return;
+    }
+    renderTopNav();
+    renderProducts();
+    const payText = DATA.settings.payment_methods ? `pembayaran: ${DATA.settings.payment_methods}. konfirmasi dilakukan setelah pesan dikirim` : "pembayaran dan konfirmasi dilakukan setelah pesan dikirim";
+    $("#payNote").textContent = payText;
+    $("#noteLine").textContent = "“" + NOTES[Math.floor(Math.random() * NOTES.length)] + "”";
+    if (DATA.tabs.length) showTab(DATA.tabs[0].id);
+    renderCart();
+  }
+  init();
+</script>
+</body>
+</html>
